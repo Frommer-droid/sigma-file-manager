@@ -1,0 +1,58 @@
+.shortcut {
+  padding: 2px 6px;
+  border-radius: var(--radius-sm);
+  margin-left: 8px;
+  background-color: hsl(var(--foreground) / 15%);
+  color: hsl(var(--foreground) / 80%);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.sigma-ui-dropdown-menu-content,
+.sigma-ui-dropdown-menu-sub-content {
+  scrollbar-color: hsl(var(--border)) transparent;
+  scrollbar-width: thin;
+}
+
+/* Keep the scrollbar on the left, on the side of the first letter of the item names. */
+.sigma-ui-dropdown-menu-content:dir(ltr),
+.sigma-ui-dropdown-menu-sub-content:dir(ltr) {
+  direction: rtl;
+}
+
+.sigma-ui-dropdown-menu-content:dir(ltr) > *,
+.sigma-ui-dropdown-menu-sub-content:dir(ltr) > * {
+  direction: ltr;
+}
+
+.sigma-ui-dropdown-menu-content::-webkit-scrollbar,
+.sigma-ui-dropdown-menu-sub-content::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.sigma-ui-dropdown-menu-content::-webkit-scrollbar-track,
+.sigma-ui-dropdown-menu-sub-content::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.sigma-ui-dropdown-menu-content::-webkit-scrollbar-thumb,
+.sigma-ui-dropdown-menu-sub-content::-webkit-scrollbar-thumb {
+  border-radius: 4px;
+  background-color: hsl(var(--border));
+}
+
+.sigma-ui-dropdown-menu-content::-webkit-scrollbar-thumb:hover,
+.sigma-ui-dropdown-menu-sub-content::-webkit-scrollbar-thumb:hover {
+  background-color: hsl(var(--border) / 80%);
+}
+
+.sigma-ui-dropdown-menu-content::-webkit-scrollbar-button,
+.sigma-ui-dropdown-menu-sub-content::-webkit-scrollbar-button,
+.sigma-ui-dropdown-menu-content::-webkit-scrollbar-corner,
+.sigma-ui-dropdown-menu-sub-content::-webkit-scrollbar-corner {
+  display: none;
+  background: transparent;
+}

@@ -1,0 +1,241 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later
+License: GNU GPLv3 or later. See the license file in the project root for more information.
+Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
+-->
+
+<script setup lang="ts">
+import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { Button } from '@/components/ui/button';
+import {
+  Tooltip,
+  TooltipTrigger,
+  TooltipContent,
+} from '@/components/ui/tooltip';
+import { ContextMenuShortcut } from '@/components/ui/context-menu';
+import { useShortcutsStore } from '@/stores/runtime/shortcuts';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import {
+  ArrowLeftIcon,
+  ArrowRightIcon,
+  EllipsisIcon,
+  FilePlusIcon,
+  FolderPlusIcon,
+  HouseIcon,
+} from '@lucide/vue';
+import { useTextDirection } from '@/composables/use-text-direction';
+
+defineProps<{
+  canGoBack: boolean;
+  canGoForward: boolean;
+  canCreateItems: boolean;
+}>();
+
+const emit = defineEmits<{
+  (event: 'goBack'): void;
+  (event: 'goForward'): void;
+  (event: 'openLocations'): void;
+  (event: 'createNewDirectory'): void;
+  (event: 'createNewFile'): void;
+}>();
+
+const { t } = useI18n();
+const shortcutsStore = useShortcutsStore();
+const { isRtl } = useTextDirection();
+const backHistoryIcon = computed(() => isRtl.value ? ArrowRightIcon : ArrowLeftIcon);
+const forwardHistoryIcon = computed(() => isRtl.value ? ArrowLeftIcon : ArrowRightIcon);
+</script>
+
+<template>
+  <div class="file-browser-toolbar-nav-buttons file-browser-toolbar-nav-buttons--expanded">
+    <Tooltip>
+      <TooltipTrigger as-child>
+        <Button
+          variant="ghost"
+          size="icon"
+          class="file-browser-toolbar-nav-buttons__button"
+          :disabled="!canGoBack"
+          @click="emit('goBack')"
+        >
+          <component
+            :is="backHistoryIcon"
+            class="file-browser-toolbar-nav-buttons__icon"
+          />
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent>
+        <div class="file-browser-toolbar-nav-buttons__tooltip-row">
+          {{ t('fileBrowser.goBack') }}
+          <ContextMenuShortcut>{{ shortcutsStore.getShortcutLabel('navigateHistoryBack') }}</ContextMenuShortcut>
+        </div>
+      </TooltipContent>
+    </Tooltip>
+    <Tooltip>
+      <TooltipTrigger as-child>
+        <Button
+          variant="ghost"
+          size="icon"
+          class="file-browser-toolbar-nav-buttons__button"
+          :disabled="!canGoForward"
+          @click="emit('goForward')"
+        >
+          <component
+            :is="forwardHistoryIcon"
+            class="file-browser-toolbar-nav-buttons__icon"
+          />
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent>
+        <div class="file-browser-toolbar-nav-buttons__tooltip-row">
+          {{ t('fileBrowser.goForward') }}
+          <ContextMenuShortcut>{{ shortcutsStore.getShortcutLabel('navigateHistoryForward') }}</ContextMenuShortcut>
+        </div>
+      </TooltipContent>
+    </Tooltip>
+    <Tooltip>
+      <TooltipTrigger as-child>
+        <Button
+          variant="ghost"
+          size="icon"
+          class="file-browser-toolbar-nav-buttons__button"
+          :aria-label="t('drives.openLocations')"
+          data-action="open-locations"
+          @click="emit('openLocations')"
+        >
+          <HouseIcon class="file-browser-toolbar-nav-buttons__icon" />
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent>
+        {{ t('drives.openLocations') }}
+      </TooltipContent>
+    </Tooltip>
+  </div>
+
+  <div class="file-browser-toolbar-nav-buttons file-browser-toolbar-nav-buttons--collapsed">
+    <DropdownMenu>
+      <DropdownMenuTrigger as-child>
+        <Button
+          variant="ghost"
+          size="icon"
+          class="file-browser-toolbar-nav-buttons__button"
+        >
+          <EllipsisIcon class="file-browser-toolbar-nav-buttons__icon" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent
+        align="start"
+        side="bottom"
+        class="file-browser-toolbar-nav-buttons__dropdown"
+      >
+        <DropdownMenuItem
+          :disabled="!canGoBack"
+          @click="emit('goBack')"
+        >
+          <component
+            :is="backHistoryIcon"
+            :size="14"
+          />
+          {{ t('fileBrowser.goBack') }}
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          :disabled="!canGoForward"
+          @click="emit('goForward')"
+        >
+          <component
+            :is="forwardHistoryIcon"
+            :size="14"
+          />
+          {{ t('fileBrowser.goForward') }}
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          data-action="open-locations-menu"
+          @click="emit('openLocations')"
+        >
+          <HouseIcon :size="14" />
+          {{ t('drives.locationsTitle') }}
+        </DropdownMenuItem>
+        <template v-if="canCreateItems">
+          <DropdownMenuSeparator />
+          <DropdownMenuItem
+            class="file-browser-toolbar-nav-buttons__menu-item-with-shortcut"
+            @click="emit('createNewDirectory')"
+          >
+            <FolderPlusIcon :size="14" />
+            <span>{{ t('fileBrowser.newItem.directory') }}</span>
+            <ContextMenuShortcut>
+              {{ shortcutsStore.getShortcutLabel('createNewDirectory') }}
+            </ContextMenuShortcut>
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            class="file-browser-toolbar-nav-buttons__menu-item-with-shortcut"
+            @click="emit('createNewFile')"
+          >
+            <FilePlusIcon :size="14" />
+            <span>{{ t('fileBrowser.newItem.file') }}</span>
+            <ContextMenuShortcut>
+              {{ shortcutsStore.getShortcutLabel('createNewFile') }}
+            </ContextMenuShortcut>
+          </DropdownMenuItem>
+        </template>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  </div>
+</template>
+
+<style scoped>
+.file-browser-toolbar-nav-buttons {
+  display: flex;
+  flex-shrink: 0;
+  gap: 4px;
+}
+
+.file-browser-toolbar-nav-buttons--expanded {
+  display: flex;
+}
+
+.file-browser-toolbar-nav-buttons--collapsed {
+  display: none;
+}
+
+.file-browser-toolbar-nav-buttons__button {
+  width: 36px;
+  height: 36px;
+}
+
+.file-browser-toolbar-nav-buttons__icon {
+  width: 18px;
+  height: 18px;
+}
+
+.file-browser-toolbar-nav-buttons__dropdown {
+  min-width: 180px;
+}
+
+.file-browser-toolbar-nav-buttons__tooltip-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.file-browser-toolbar-nav-buttons__menu-item-with-shortcut {
+  display: flex;
+  align-items: center;
+}
+
+@container (width < 600px) {
+  .file-browser-toolbar-nav-buttons--expanded {
+    display: none;
+  }
+
+  .file-browser-toolbar-nav-buttons--collapsed {
+    display: flex;
+  }
+}
+</style>

@@ -1,0 +1,131 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// License: GNU GPLv3 or later. See the license file in the project root for more information.
+// Copyright © 2021 - present Aleksey Hoffman. All rights reserved.
+
+import {
+  nextTick, ref, watch, type ComponentPublicInstance, type Ref,
+} from 'vue';
+import type { DirEntry } from '@/types/dir-entry';
+import type { PendingFocusRequest } from '../types';
+import { arePathsEquivalent } from '@/utils/file-operation-paths';
+
+export function useFileBrowserFocus(options: {
+  entries: Ref<DirEntry[]>;
+  pendingFocusRequest: Ref<PendingFocusRequest | null>;
+  currentPath: Ref<string>;
+  selectEntryByPath: (path: string) => boolean;
+  clearPendingFocusRequest: () => void;
+  scrollToPath?: (path: string, align?: ScrollLogicalPosition) => Promise<boolean>;
+  getEntryElement?: (path: string) => HTMLElement | null;
+}) {
+  const entriesContainerRef = ref<HTMLElement | null>(null);
+
+  function setEntriesContainerRef(element: Element | ComponentPublicInstance | null) {
+    entriesContainerRef.value = element instanceof HTMLElement ? element : null;
+  }
+
+  function getEntryElement(path: string): HTMLElement | null {
+    const virtualEntryElement = options.getEntryElement?.(path);
+
+    if (virtualEntryElement) {
+      return virtualEntryElement;
+    }
+
+    const container = entriesContainerRef.value;
+
+    if (!container) {
+      return null;
+    }
+
+    const escapedPath = typeof CSS !== 'undefined' && CSS.escape
+      ? CSS.escape(path)
+      : path.replace(/"/g, '\\"');
+
+    return container.querySelector<HTMLElement>(`[data-entry-path="${escapedPath}"]`);
+  }
+
+  async function focusEntryInView(
+    path: string,
+    align: ScrollLogicalPosition = 'center',
+  ): Promise<boolean> {
+    // scrollToPath accounts for sticky section headers; scrollIntoView is only a fallback.
+    const didScroll = await options.scrollToPath?.(path, align);
+    await nextTick();
+    const entryElement = getEntryElement(path);
+
+    if (!entryElement) {
+      return false;
+    }
+
+    if (!didScroll) {
+      entryElement.scrollIntoView({
+        block: align,
+        inline: 'nearest',
+      });
+    }
+
+    entryElement.focus({
+      preventScroll: true,
+    });
+    return true;
+  }
+
+  async function attemptFocusPending() {
+    const request = options.pendingFocusRequest.value;
+
+    if (!request) {
+      return;
+    }
+
+    if (!arePathsEquivalent(options.currentPath.value, request.targetPath)) {
+      return;
+    }
+
+    if (request.type === 'path') {
+      const targetEntry = options.entries.value.find(
+        entry => arePathsEquivalent(entry.path, request.path),
+      );
+
+      if (!targetEntry) {
+        return;
+      }
+
+      if (!request.keepsSelection && !options.selectEntryByPath(targetEntry.path)) {
+        return;
+      }
+
+      const didFocus = await focusEntryInView(targetEntry.path, request.align);
+
+      if (didFocus) {
+        options.clearPendingFocusRequest();
+      }
+
+      return;
+    }
+
+    const newEntry = options.entries.value.find(entry => !request.previousPaths.has(entry.path));
+
+    if (!newEntry) {
+      return;
+    }
+
+    if (!options.selectEntryByPath(newEntry.path)) {
+      return;
+    }
+
+    const didFocus = await focusEntryInView(newEntry.path);
+
+    if (didFocus) {
+      options.clearPendingFocusRequest();
+    }
+  }
+
+  watch([options.entries, options.pendingFocusRequest, options.currentPath], () => {
+    void attemptFocusPending();
+  });
+
+  return {
+    entriesContainerRef,
+    setEntriesContainerRef,
+  };
+}

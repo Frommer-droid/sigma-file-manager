@@ -1,0 +1,11 @@
+.animate-stagger-slide-up {
+  animation: animate-stagger-slide-up var(--motion-standard) var(--motion-ease) backwards;
+  animation-delay: calc(var(--stagger-index, 0) * var(--motion-stagger));
+}
+
+@keyframes animate-stagger-slide-up {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
